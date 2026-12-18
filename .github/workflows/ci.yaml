@@ -1,45 +1,32 @@
 name: testing
-
-on: [push]
-
+on:
+  push: null
 jobs:
-  # for all tests
   setup:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - name: set up
-        uses: actions/setup-go@v2
-        with:
-          go-version: 1.18
-        id: go
-      - name: check out
-        uses: actions/checkout@v2
+    - name: set up
+      uses: actions/setup-go@v2
+      with:
+        go-version: 1.18
+      id: go
+    - name: check out
+      uses: actions/checkout@v2
+    - name: Cache
+      uses: actions/cache@v4
+      with:
+        path: ~/go/pkg/mod
+        key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+        restore-keys: '${{ runner.os }}-go-
 
-      # cache environment
-      - name: Cache
-        uses: actions/cache@v4
-        with:
-          path: ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
-
-  # build testing
-  build:
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: build
-        run: cd server; go build -o samehada-db-server main.go
-
-  # exec unit tests
-  test:
-    needs: setup
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: change virtual file use flag to false
-        run: sed -i "/EnableOnMemStorage/c const EnableOnMemStorage = false" lib/common/config.go
-      - name: test
-        run: cd lib; go test ./... -v -short
+          '
+      id: _bre_setup
+    - name: build
+      run: cd server; go build -o samehada-db-server main.go
+    - name: change virtual file use flag to false
+      run: sed -i "/EnableOnMemStorage/c const EnableOnMemStorage = false" lib/common/config.go
+      if: '!cancelled() && steps._bre_setup.conclusion == ''success'''
+      id: _m_test
+    - name: test
+      run: cd lib; go test ./... -v -short
+      if: '!cancelled() && steps._bre_setup.conclusion == ''success'' && steps._m_test.conclusion != ''failure'''
